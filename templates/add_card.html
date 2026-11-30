@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Add a card to {{ deck['title'] }}</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">
+    <label>Front (question)</label>
+    <textarea name="front" required></textarea>
+    <label>Back (answer)</label>
+    <textarea name="back" required></textarea>
+    <button type="submit">Save card</button>
+  </form>
+{% endblock %}

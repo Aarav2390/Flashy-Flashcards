@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>My decks</h1>
+  <a class="button" href="{{ url_for('new_deck') }}">New deck</a>
+  {% if decks %}
+    <ul>
+      {% for d in decks %}
+        <li><a href="{{ url_for('show_deck', deck_id=d['id']) }}">{{ d['title'] }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No decks yet. Create your first one.</p>
+  {% endif %}
+{% endblock %}

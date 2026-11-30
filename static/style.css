@@ -1,0 +1,9 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f6f6f4; color: #222; }
+nav { background: #222; padding: 12px 20px; }
+nav a { color: #fff; margin-right: 16px; text-decoration: none; }
+main { max-width: 700px; margin: 24px auto; padding: 0 16px; }
+.button, button { display: inline-block; background: #0f6e56; color: #fff; padding: 8px 14px;
+  border: none; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 16px; }
+input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 8px;
+  margin: 6px 0 14px; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; }
+.error { color: #a32d2d; }
