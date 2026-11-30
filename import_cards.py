@@ -1,0 +1,75 @@
+import json
+import os
+import re
+import time
+
+from dotenv import load_dotenv
+from google import genai  
+from google.genai import types
+
+load_dotenv()
+
+MAX_CHARS = 6000
+MODEL = os.getenv("GEMINI_MODEL")
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+PROMPT = """You create study flashcards.
+From the text below, write 10 flashcards (unless the text mentions a different number). 
+Each flashcard tests exactly one fact or idea. Return ONLY a JSON array. 
+Each item must be an object with exactly two keys:
+"front" (a question) and "back" (a short answer).
+Do not write anything outside the JSON array.
+
+TEXT:
+{text}
+"""
+
+def _parse_cards(raw):
+    raw = raw.strip()
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw)
+    data = json.loads(raw)
+    if isinstance(data, dict):
+        data = next((v for v in data.values() if isinstance(v, list)), [])
+    cards = []
+    for item in data:
+        front = str(item.get("front", "")).strip()
+        back = str(item.get("back", "")).strip()
+        if front and back:
+            cards.append({"front": front, "back": back})
+    if not cards:
+        raise ValueError("No valid cards in the response")
+    return cards
+
+
+RETRY_DELAYS = [2, 5]
+
+def generate_cards(text):
+    last_error = None
+    attempts = len(RETRY_DELAYS) + 1
+    for attempt in range(attempts):
+        try:
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=PROMPT.format(text=text),
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json"
+                ),
+            )
+            return _parse_cards(response.text)
+        except Exception as e:
+            last_error = e
+            if attempt < len(RETRY_DELAYS):
+                time.sleep(RETRY_DELAYS[attempt])
+    raise RuntimeError(f"Card generation failed: {last_error}")
+
+
+if __name__ == "__main__":
+    sample = (
+        "Photosynthesis is the process by which plants convert light energy into "
+        "chemical energy. It takes place in the chloroplasts, which contain the "
+        "pigment chlorophyll. The light-dependent reactions occur in the thylakoid "
+        "membranes and produce ATP and NADPH. The Calvin cycle then uses these "
+        "products to fix carbon dioxide into glucose in the stroma."
+    )
+    for card in generate_cards(sample):
+        print(card)

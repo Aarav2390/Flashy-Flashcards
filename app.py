@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, abort
 from db import get_db
+from import_cards import generate_cards, MAX_CHARS
 
 app = Flask(__name__)
 
@@ -79,3 +80,40 @@ def add_card(deck_id):
 
     db.close()
     return render_template("add_card.html", deck=deck, error=None)
+
+@app.route("/decks/<int:deck_id>/import", methods=["GET", "POST"])
+def import_text(deck_id):
+    db = get_db()
+    deck = db.execute(
+        "SELECT id, title FROM decks WHERE id = ?", (deck_id,)
+    ).fetchone()
+    if deck is None:
+        db.close()
+        abort(404)
+
+    error = None
+    text = ""
+    if request.method == "POST":
+        text = request.form["text"].strip()
+        if len(text) < 50:
+            error = "Please paste at least a few sentences."
+        elif len(text) > MAX_CHARS:
+            error = f"Text is too long. The maximum is {MAX_CHARS} characters."
+        else:
+            try:
+                new_cards = generate_cards(text)
+            except RuntimeError:
+                error = "Could not generate cards right now. Please try again."
+            else:
+                db.executemany(
+                    "INSERT INTO cards (deck_id, front, back) VALUES (?, ?, ?)",
+                    [(deck_id, c["front"], c["back"]) for c in new_cards],
+                )
+                db.commit()
+                db.close()
+                return redirect(url_for("show_deck", deck_id=deck_id))
+
+    db.close()
+    return render_template(
+        "import_text.html", deck=deck, error=error, text=text, max_chars=MAX_CHARS
+    )
