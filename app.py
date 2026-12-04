@@ -13,7 +13,7 @@ from flask import (
 )
 
 from db import get_db, init_db
-from import_cards import MAX_CHARS, generate_cards
+from import_cards import MAX_CHARS, QuotaError, generate_cards
 from scheduler import get_study_cards
 
 load_dotenv()
@@ -148,6 +148,11 @@ def import_text(deck_id):
         else:
             try:
                 new_cards = generate_cards(text)
+            except QuotaError:
+                error = (
+                    "The free AI limit for today has been reached. "
+                    "Please try again tomorrow, or add cards by hand."
+                )
             except RuntimeError:
                 error = "Could not generate cards right now. Please try again."
             else:

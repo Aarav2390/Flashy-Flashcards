@@ -5,7 +5,7 @@ import time
 
 from dotenv import load_dotenv
 from google import genai  
-from google.genai import types
+from google.genai import errors, types
 
 load_dotenv()
 
@@ -45,6 +45,9 @@ def _parse_cards(raw):
 
 RETRY_DELAYS = [2, 5]
 
+class QuotaError(RuntimeError):
+    """Raised when the Gemini free-tier limit has been reached."""
+
 def generate_cards(text):
     last_error = None
     for attempt in range(2):
@@ -57,9 +60,14 @@ def generate_cards(text):
                 ),
             )
             return _parse_cards(response.text)
+        except errors.APIError as e:
+            print(f"Gemini API error {e.code}: {e}", flush=True)
+            if e.code == 429:
+                raise QuotaError("Daily limit reached") from e
+            raise RuntimeError(f"Gemini API error {e.code}") from e
         except Exception as e:
             print(
-                f"Gemini call failed (attempt {attempt + 1}): "
+                f"Card parsing failed (attempt {attempt + 1}): "
                 f"{type(e).__name__}: {e}",
                 flush=True,
             )
