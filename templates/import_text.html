@@ -2,7 +2,7 @@
 {% block content %}
   <h1>Import into {{ deck['title'] }}</h1>
   <p>Paste your notes below (up to {{ max_chars }} characters).</p>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if error %}<p id="import-error" class="error">{{ error }}</p>{% endif %}
   <p id="slow" class="error" hidden>
     This is taking too long. Check your deck page first: your cards may already be there.
   </p>
@@ -14,13 +14,23 @@
     var form = document.getElementById("import-form");
     var button = form.querySelector("button");
     var slow = document.getElementById("slow");
+    var error = document.getElementById("import-error");
 
     function resetButton() {
       button.disabled = false;
       button.textContent = "Generate flashcards";
     }
 
+    function clearError() {
+      if (error) {
+        error.hidden = true;
+      }
+    }
+
+    button.addEventListener("click", clearError);
+
     form.addEventListener("submit", function () {
+      clearError();
       button.disabled = true;
       button.textContent = "Generating...";
       setTimeout(function () {

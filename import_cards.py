@@ -12,6 +12,8 @@ load_dotenv()
 MAX_CHARS = 6000
 MODEL = os.getenv("GEMINI_MODEL")
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+if not MODEL or not os.getenv("GEMINI_API_KEY"):
+    print("WARNING: GEMINI_MODEL or GEMINI_API_KEY is not set", flush=True)
 
 PROMPT = """You create study flashcards.
 From the text below, write 10 flashcards (unless the text mentions a different number). 
@@ -45,8 +47,7 @@ RETRY_DELAYS = [2, 5]
 
 def generate_cards(text):
     last_error = None
-    attempts = len(RETRY_DELAYS) + 1
-    for attempt in range(attempts):
+    for attempt in range(2):
         try:
             response = client.models.generate_content(
                 model=MODEL,
@@ -57,9 +58,12 @@ def generate_cards(text):
             )
             return _parse_cards(response.text)
         except Exception as e:
+            print(
+                f"Gemini call failed (attempt {attempt + 1}): "
+                f"{type(e).__name__}: {e}",
+                flush=True,
+            )
             last_error = e
-            if attempt < len(RETRY_DELAYS):
-                time.sleep(RETRY_DELAYS[attempt])
     raise RuntimeError(f"Card generation failed: {last_error}")
 
 
