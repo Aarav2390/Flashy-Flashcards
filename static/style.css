@@ -7,3 +7,11 @@ main { max-width: 700px; margin: 24px auto; padding: 0 16px; }
 input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 8px;
   margin: 6px 0 14px; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; }
 .error { color: #a32d2d; }
+
+[hidden] { display: none !important; }
+.card { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 32px 20px;
+  min-height: 120px; font-size: 20px; text-align: center; margin: 16px 0;
+  display: flex; align-items: center; justify-content: center; }
+button.miss { background: #a32d2d; }
+#answer-buttons { display: flex; gap: 12px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }

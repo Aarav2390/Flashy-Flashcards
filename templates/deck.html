@@ -3,6 +3,7 @@
   <h1>{{ deck['title'] }}</h1>
   <a class="button" href="{{ url_for('add_card', deck_id=deck['id']) }}">Add card</a>
   <a class="button" href="{{ url_for('import_text', deck_id=deck['id']) }}">Import from text</a>
+  <a class="button" href="{{ url_for('study', deck_id=deck['id']) }}">Study</a>
   {% if cards %}
     <ul>
       {% for c in cards %}

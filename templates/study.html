@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Study: {{ deck['title'] }}</h1>
+  <p id="progress"></p>
+
+  <div id="study-area" hidden>
+    <div class="card" id="card-face"></div>
+    <button id="show-btn" type="button">Show answer</button>
+    <div id="answer-buttons" hidden>
+      <button id="miss-btn" type="button" class="miss">Missed it</button>
+      <button id="got-btn" type="button">Got it</button>
+    </div>
+  </div>
+
+  <div id="done-area" hidden>
+    <h2>Session complete</h2>
+    <p id="summary"></p>
+    <a class="button" href="{{ url_for('show_deck', deck_id=deck['id']) }}">Back to deck</a>
+  </div>
+
+  <div id="empty-area" hidden>
+    <p>Nothing is due right now. Come back later.</p>
+    <a class="button" href="{{ url_for('study', deck_id=deck['id'], all=1) }}">Study all cards anyway</a>
+  </div>
+
+  <script>
+    const cards = {{ cards | tojson }};
+    let index = 0;
+    let correctCount = 0;
+    let shownAt = 0;
+    let revealMs = 0;
+
+    const studyArea = document.getElementById("study-area");
+    const doneArea = document.getElementById("done-area");
+    const emptyArea = document.getElementById("empty-area");
+    const cardFace = document.getElementById("card-face");
+    const progress = document.getElementById("progress");
+    const showBtn = document.getElementById("show-btn");
+    const answerButtons = document.getElementById("answer-buttons");
+    const gotBtn = document.getElementById("got-btn");
+    const missBtn = document.getElementById("miss-btn");
+    const summary = document.getElementById("summary");
+
+    function showCard() {
+      if (index >= cards.length) {
+        finish();
+        return;
+      }
+      cardFace.textContent = cards[index].front;
+      progress.textContent = "Card " + (index + 1) + " of " + cards.length;
+      showBtn.hidden = false;
+      answerButtons.hidden = true;
+      shownAt = performance.now();
+    }
+
+    function revealAnswer() {
+      revealMs = Math.round(performance.now() - shownAt);
+      cardFace.textContent = cards[index].back;
+      showBtn.hidden = true;
+      answerButtons.hidden = false;
+    }
+
+    async function grade(correct) {
+      gotBtn.disabled = true;
+      missBtn.disabled = true;
+      try {
+        const response = await fetch("{{ url_for('api_review') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            card_id: cards[index].id,
+            correct: correct,
+            response_ms: revealMs,
+          }),
+        });
+        if (!response.ok) {
+          throw new Error("Server error " + response.status);
+        }
+      } catch (error) {
+        alert("Could not save your answer. Check your connection and try again.");
+        gotBtn.disabled = false;
+        missBtn.disabled = false;
+        return;
+      }
+      if (correct) {
+        correctCount += 1;
+      }
+      index += 1;
+      gotBtn.disabled = false;
+      missBtn.disabled = false;
+      showCard();
+    }
+
+    function finish() {
+      studyArea.hidden = true;
+      progress.textContent = "";
+      summary.textContent = "You got " + correctCount + " of " + cards.length + " right.";
+      doneArea.hidden = false;
+    }
+
+    showBtn.addEventListener("click", revealAnswer);
+    gotBtn.addEventListener("click", function () { grade(true); });
+    missBtn.addEventListener("click", function () { grade(false); });
+
+    if (cards.length === 0) {
+      emptyArea.hidden = false;
+    } else {
+      studyArea.hidden = false;
+      showCard();
+    }
+  </script>
+{% endblock %}
